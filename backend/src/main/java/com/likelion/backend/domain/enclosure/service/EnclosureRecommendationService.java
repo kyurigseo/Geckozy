@@ -60,17 +60,17 @@ public class EnclosureRecommendationService {
         return EnclosureGuidebookRecommendationResponse.of(
                 List.of(
                         EnclosureGuidebookRecommendationResponse.GuidebookDto.builder()
-                                .guidebookId(101L)
-                                .title("환기 불량과 곰팡이 방지 완벽 가이드")
-                                .keyword("환기/습도")
+                                .guidebookId(1L) // GuidebookService: 사육장 환기 관리
+                                .title("사육장 환기 관리")
+                                .keyword("환기")
                                 .reason("현재 사육장 내 습도 정체 구간이 감지되어 환기 관리 도감을 추천합니다.")
                                 .build(),
 
                         EnclosureGuidebookRecommendationResponse.GuidebookDto.builder()
-                                .guidebookId(102L)
-                                .title("고온 스트레스 예방 및 핫존 세팅법")
-                                .keyword("온도/열원")
-                                .reason("주간 최고 온도 근접 상태로 열원 거리 조절 가이드가 필요합니다.")
+                                .guidebookId(2L) // GuidebookService: 습도 관리 가이드
+                                .title("습도 관리 가이드")
+                                .keyword("습도")
+                                .reason("분무 이후 습도 변화를 확인하고 적정 습도를 유지하는 방법을 안내합니다.")
                                 .build()
                 )
         );

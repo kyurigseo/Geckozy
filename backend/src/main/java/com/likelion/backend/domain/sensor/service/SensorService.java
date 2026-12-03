@@ -43,9 +43,20 @@ public class SensorService {
     public SensorConnectResponse connect(Long currentUserId, Long enclosureId, SensorConnectRequest request) {
         Enclosure enclosure = findMyEnclosure(currentUserId, enclosureId);
 
-        if (sensorRepository.findByEnclosure_Id(enclosureId).isPresent()
-                || sensorRepository.findByDeviceIdentifier(request.deviceIdentifier()).isPresent()) {
+        if (sensorRepository.findByEnclosure_Id(enclosureId).isPresent()) {
             throw new BusinessException(ErrorCode.SENSOR_ALREADY_CONNECTED);
+        }
+
+        Optional<Sensor> sameDevice = sensorRepository.findByDeviceIdentifier(request.deviceIdentifier());
+        if (sameDevice.isPresent()) {
+            Sensor old = sameDevice.get();
+            // 도마뱀(또는 유저)이 삭제돼 더 이상 쓰이지 않는 사육장의 센서면 정리 후 재연결 허용
+            if (!isOrphaned(old)) {
+                throw new BusinessException(ErrorCode.SENSOR_ALREADY_CONNECTED);
+            }
+            sensorMeasurementRepository.deleteBySensor(old);
+            sensorRepository.delete(old);
+            sensorRepository.flush(); // device_identifier unique 제약 충돌 방지
         }
 
         Sensor sensor = sensorRepository.save(
@@ -157,6 +168,11 @@ public class SensorService {
                 latest.map(SensorMeasurement::getHumidity).orElse(null),
                 message
         );
+    }
+
+    private boolean isOrphaned(Sensor sensor) {
+        var lizard = sensor.getEnclosure().getLizard();
+        return lizard.getDeletedAt() != null || lizard.getUser().getDeletedAt() != null;
     }
 
     private boolean isOutOfRange(BigDecimal value, BigDecimal min, BigDecimal max) {
