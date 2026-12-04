@@ -61,7 +61,12 @@
 
 ## 4. 주요 기능
 
-> 
+- **입양 전 준비**: 종별 사육 환경 가이드, 단계별 체크리스트 및 7일 환경 사전 점검
+- **사육 개체 및 사육장 관리**: 개체별 정보, 사육장 구성 및 관리 설정
+- **IoT 환경 모니터링**: 온도·습도 수집, 연결 상태, 환경 변화 및 관리 제안
+- **사육 기록**: 먹이, 체중, 탈피, 배변, 청소, 이상 행동 등의 기록과 사진 관리
+- **가이드북**: 사육 정보 조회 및 스크랩
+- **회원 관리**: 회원가입, 로그인, 내 정보 조회 및 계정 탈퇴
 
 <br>
 
@@ -70,10 +75,10 @@
 | 구분 | 기술 |
 |:---:|:---:|
 | Frontend |  |
-| Backend |  |
-| Database |  |
+| Backend | Java 17, Spring Boot 4.1.1, Spring Data JPA, Spring Security, JWT, Gradle, Swagger |
+| Database | MySQL 8.0 (운영), H2 (테스트 전용) |
 | IoT |  |
-| Deployment |  |
+| Deployment | AWS, Docker, Docker Compose, GitHub Actions (Backend) |
 
 <br>
 
@@ -90,10 +95,16 @@
 
 ```text
 Geckozy/
+├── .github/workflows/cd.yml
 ├── frontend/
 ├── backend/
-├── README.md
-└── ...
+│   ├── src/main/
+│   ├── src/test/
+│   ├── docs/
+│   ├── build.gradle
+│   └── Dockerfile
+├── docker-compose.yml
+└── README.md
 ```
 
 <br>
@@ -108,9 +119,20 @@ Geckozy/
 
 ### Backend
 
-```bash
+JDK 17, Docker 및 Docker Compose가 필요합니다. 프로젝트 루트에 `.env` 파일을 준비한 뒤 실행합니다. 환경 변수 설정은 [백엔드 실행 및 테스트 가이드](backend/docs/TESTING.md)를 참고해 주세요.
 
+```bash
+cd backend
+./gradlew clean bootJar
+cd ..
+docker compose up -d --build
 ```
+
+- Health Check: `http://localhost:8080/health`
+- Swagger UI: `http://localhost:8080/swagger-ui/index.html`
+- 자동화 테스트: `backend/`에서 `./gradlew clean test` 실행
+
+실제 서비스는 MySQL을 사용하며, H2는 테스트 전용입니다.
 
 <br>
 
@@ -130,5 +152,36 @@ Geckozy/
 
 - 시작일: 2026.09.01
 - 종료일:
+
+<br>
+
+## 11. Backend
+
+### 백엔드 아키텍처
+
+```mermaid
+flowchart LR
+    Client[Client] --> API[Spring Boot REST API]
+    Sensor[IoT Sensor] --> API
+    API --> Service[Service]
+    Service --> JPA[Spring Data JPA]
+    JPA --> DB[(MySQL 8.0)]
+    Service --> Files[(사진 저장 볼륨)]
+```
+
+도메인별 Controller, Service, Repository, Entity, DTO를 분리하여 요청 처리, 비즈니스 로직 및 데이터 접근의 책임을 구분했습니다. JWT 인증과 사용자 소유권 검증을 적용하고, 센서 측정값은 등록된 기기 식별자를 검증하여 수집합니다.
+
+### 구현 및 테스트 문서
+
+| 문서 | 내용 |
+|:---|:---|
+| [백엔드 상세 구현](backend/docs/IMPLEMENTATION.md) | 패키지 구조, 인증, 환경 분석, 기록·사진, 입양 전 가이드, 주요 API 및 배포 |
+| [백엔드 실행 및 테스트](backend/docs/TESTING.md) | MySQL 실행 설정, H2 자동화 테스트, Postman 통합 테스트 및 가상 센서 |
+
+### 개발 및 운영 현황
+
+- 통합 테스트 완료
+- AWS 서버에서 MySQL 기반 백엔드 정상 작동
+- GitHub Actions 기반 자동 배포 및 Docker 볼륨을 통한 데이터 관리
 
 <br>
