@@ -62,28 +62,22 @@ const Step3 = () => {
 
   useEffect(() => {
     const controller = new AbortController()
-    let lastError = ''
+    let pending = false
 
-    const refresh = () => {
-      Promise.resolve()
-        .then(() => getSensorStatus(controller.signal))
-        .then((result) => {
-          if (controller.signal.aborted) return
-
-          setSensor(result)
-          lastError = ''
+    const refresh = async () => {
+      if (pending || controller.signal.aborted) return
+      pending = true
+      try {
+        const result = await getSensorStatus(controller.signal)
+        if (!controller.signal.aborted) setSensor(result)
+      } catch (error) {
+        if (controller.signal.aborted) return
+        setSensor({
+          status: error.code === 'SENSOR_NOT_FOUND' ? 'EMPTY' : 'ERROR',
         })
-        .catch((error) => {
-          if (controller.signal.aborted) return
-
-          setSensor(null)
-
-          if (lastError !== error.message) {
-            window.alert(error.message)
-          }
-
-          lastError = error.message
-        })
+      } finally {
+        pending = false
+      }
     }
 
     refresh()
@@ -144,7 +138,7 @@ const Step3 = () => {
             </div>
 
             <p>
-              핸드폰의 블루투스를 통해 온습도 센서를 앱과 연결해주세요.
+              미등록 센서는 마이에서 연결해주세요. 30초마다 상태를 확인해요.
             </p>
 
             <div
@@ -162,13 +156,16 @@ const Step3 = () => {
 
                   <div className="sensor-info">
                     <span>연결됨</span>
-                    <span>·</span>
-                    <span className="battery-icon"></span>
-                    <span>&nbsp;배터리 92%</span>
                   </div>
                 </>
+              ) : sensor?.status === 'EMPTY' ? (
+                <button type="button" onClick={() => navigate('/my/sensor')}>
+                  마이에서 센서 등록하기
+                </button>
+              ) : sensor?.status === 'DISCONNECTED' ? (
+                <span>연결 끊김 · 센서 전원과 통신 상태를 확인해주세요.</span>
               ) : (
-                <span>연결된 센서가 없어요.</span>
+                <span>{sensor ? '센서 조회 실패 · 잠시 후 다시 시도해요.' : '센서 확인 중…'}</span>
               )}
             </div>
           </div>

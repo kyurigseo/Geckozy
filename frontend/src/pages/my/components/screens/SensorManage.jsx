@@ -25,6 +25,14 @@ const SensorManage = () => {
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => Date.now())
 
+  const [tank, setTank] = useState(null)
+  const [retry, setRetry] = useState(0)
+  const refresh = () => {
+    setLoading(true)
+    setTank(null)
+    setError('')
+    setRetry(value => value + 1)
+  }
   const connecting = useRef(false)
 
   useEffect(() => {
@@ -42,12 +50,8 @@ const SensorManage = () => {
       .then((items) => {
         if (controller.signal.aborted) return
 
-        setSensors((current) => [
-          ...items.filter((item) => !current.some(
-            (sensor) => String(sensor.enclosureId) === String(item.enclosureId),
-          )),
-          ...current,
-        ])
+        setSensors(items.sensors)
+        setTank(items.availableTank)
         setError('')
       })
       .catch((error) => {
@@ -62,10 +66,10 @@ const SensorManage = () => {
       })
 
     return () => controller.abort()
-  }, [])
+  }, [retry])
 
   const handleConnect = async () => {
-    if (connecting.current) return
+    if (connecting.current || loading || !tank) return
 
     playSfx('button')
 
@@ -78,21 +82,11 @@ const SensorManage = () => {
     connecting.current = true
 
     try {
-      const sensor = await connectMySensor(identifier)
-
-      setSensors((prev) => [
-        ...prev.filter(
-          (item) =>
-            String(item.enclosureId) !==
-            String(sensor.enclosureId),
-        ),
-        sensor,
-      ])
-
-      setError('')
+      await connectMySensor(identifier, tank)
     } catch (error) {
       window.alert(error.message)
     } finally {
+      refresh()
       connecting.current = false
     }
   }
@@ -225,12 +219,14 @@ const SensorManage = () => {
 
         <button
           className="sensor-connect-button"
-          onClick={handleConnect}
+          disabled={loading}
+          onClick={tank ? handleConnect : refresh}
         >
-          <img
-            src={connectButton}
-            alt="새 센서 연결하기"
-          />
+          {tank ? (
+            <img src={connectButton} alt={tank.name + ' 센서 연결하기'} />
+          ) : (
+            <strong>{loading ? '확인 중…' : '센서 상태 새로고침'}</strong>
+          )}
         </button>
       </main>
     </div>

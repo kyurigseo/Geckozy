@@ -133,6 +133,21 @@ const LizardManage = () => {
     }
   }
 
+  const uniqueLizards = new Map()
+
+  for (const item of lizards || []) {
+    const key = JSON.stringify([
+      item.name?.trim(),
+      item.species?.trim(),
+    ])
+
+    if (!uniqueLizards.has(key) || item.selected) {
+      uniqueLizards.set(key, item)
+    }
+  }
+
+  const visible = [...uniqueLizards.values()]
+
   return (
     <div className="lizard-manage">
       <header className="lizard-manage-header">
@@ -162,7 +177,7 @@ const LizardManage = () => {
           </p>
         )}
 
-        {(lizards || []).map((lizard) => (
+        {visible.map((lizard) => (
           <article
             className={`lizard-manage-card ${
               lizard.selected ? 'selected' : ''

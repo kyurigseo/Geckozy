@@ -264,6 +264,7 @@ async function getMyEnclosure(lizard, index, signal) {
 
     return {
       enclosureId,
+      lizardId: lizard.lizardId,
       name: `${index + 1}번 사육장`,
     }
   } catch (error) {
@@ -287,6 +288,10 @@ export async function getMySensors(signal) {
     )
   }
 
+  const selected = getSelectedLizard(lizards)
+  const selectedTank = enclosures.find(
+    tank => String(tank.lizardId) === String(selected?.lizardId),
+  )
   const records = await Promise.all(
     enclosures.map(async (tank) => {
       let data
@@ -318,22 +323,15 @@ export async function getMySensors(signal) {
     }),
   )
 
-  return records.filter(Boolean)
+  const sensors = records.filter(Boolean)
+  const registered = sensors.some(
+    item => String(item.enclosureId) === String(selectedTank?.enclosureId),
+  )
+  return { sensors, availableTank: registered ? null : selectedTank }
 }
 
-export async function connectMySensor(
-  deviceIdentifier,
-) {
-  const lizards = await getGuideLizards()
-  const selected = getSelectedLizard(lizards)
-  const tank = selected && await getMyEnclosure(selected, lizards.indexOf(selected))
-
-  if (!tank) {
-    throw new Error(
-      '연결할 사육장을 먼저 선택해주세요.',
-    )
-  }
-
+export async function connectMySensor(deviceIdentifier, tank) {
+  if (!tank?.enclosureId) throw new Error('등록할 사육장을 확인해주세요.')
   const { enclosureId } = tank
   const data = await myRequest(
     `/enclosures/${encodeURIComponent(enclosureId)}/sensor`,
