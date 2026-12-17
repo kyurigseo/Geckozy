@@ -65,7 +65,8 @@ public class Lizard {
     private LocalDateTime deletedAt;
 
     public enum Gender {
-        MALE, FEMALE
+        MALE, FEMALE,
+        UNKNOWN // 입양 전 가이드에서 만든 예비 개체 (성별 미정)
     }
 
     @Builder

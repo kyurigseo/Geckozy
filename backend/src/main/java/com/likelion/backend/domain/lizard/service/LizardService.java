@@ -32,6 +32,8 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class LizardService {
 
+    private static final String DEFAULT_CHARACTER_COLOR = "beige";
+
     private final LizardRepository lizardRepository;
     private final SpeciesRepository speciesRepository;
     private final UserRepository userRepository;
@@ -50,14 +52,20 @@ public class LizardService {
         Species species = speciesRepository.findById(request.speciesId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.SPECIES_NOT_FOUND));
 
+        // 입양 전 가이드의 예비 개체: 이름·성별·색상이 없으면 기본값으로 생성
+        // (입양 후 온보딩에서 PATCH로 실제 값이 채워진다)
+        String name = isBlank(request.name()) ? species.getName() : request.name();
+        Lizard.Gender gender = request.gender() != null ? request.gender() : Lizard.Gender.UNKNOWN;
+        String characterColor = isBlank(request.characterColor()) ? DEFAULT_CHARACTER_COLOR : request.characterColor();
+
         Lizard lizard = new Lizard(
                 user,
                 species,
-                request.name(),
+                name,
                 request.birthDate(),
                 request.birthDateUnknown(),
-                request.characterColor(),
-                request.gender(),
+                characterColor,
+                gender,
                 request.sizeCm(),
                 request.weightG(),
                 request.sizeWeightUnknown()
@@ -75,7 +83,8 @@ public class LizardService {
                 .map(lizard -> new LizardListResponse(
                         lizard.getLizardId(),
                         lizard.getName(),
-                        lizard.getSpecies().getName()
+                        lizard.getSpecies().getName(),
+                        lizard.getGender()
                 ))
                 .toList();
     }
@@ -224,6 +233,10 @@ public class LizardService {
         Lizard lizard = findMyLizard(userId, lizardId);
 
         lizard.delete();
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
     }
 
     // 종별 환경 기준 범위 변환
