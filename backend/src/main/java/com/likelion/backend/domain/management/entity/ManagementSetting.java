@@ -56,7 +56,8 @@ public class ManagementSetting {
     }
 
     public enum SprayingFrequency {
-        ONCE_A_DAY, TWICE_A_DAY, THREE_OR_MORE_A_DAY
+        ONCE_A_DAY, TWICE_A_DAY, THREE_OR_MORE_A_DAY,
+        IRREGULAR // 정해진 주기 없음
     }
 
     public enum HeatingUsageMode {

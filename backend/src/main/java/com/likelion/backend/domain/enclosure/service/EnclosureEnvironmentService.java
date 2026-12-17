@@ -241,11 +241,15 @@ public class EnclosureEnvironmentService {
         }
 
         String displayMessage;
+        String cycleStatus;
         if (currentHumidity.compareTo(standardHumidity.getMax()) > 0) {
+            cycleStatus = "HUMIDITY_HIGH";
             displayMessage = String.format("습도가 %s 흐름이며, 권장 범위보다 높은 상태입니다. 환기 상태를 확인해 주세요.", trendText);
         } else if (currentHumidity.compareTo(standardHumidity.getMin()) < 0) {
+            cycleStatus = "HUMIDITY_LOW";
             displayMessage = String.format("습도가 %s 흐름이며, 권장 범위보다 낮은 상태입니다. 바닥재 수분을 확인해 주세요.", trendText);
         } else {
+            cycleStatus = "HUMID_CYCLE_NORMAL";
             displayMessage = String.format("최근 분무 이후 습도가 %s 흐름이며, 적정 습윤 사이클 내에 있습니다.", trendText);
         }
 
@@ -257,7 +261,7 @@ public class EnclosureEnvironmentService {
                 .standardHumidity(standardHumidity)
                 .humidityTrend(humidityTrend)
                 .trendDurationMinutes(trendDurationMinutes)
-                .cycleStatus("HUMID_CYCLE_NORMAL")
+                .cycleStatus(cycleStatus)
                 .cautionText(cautionText)
                 .displayMessage(displayMessage)
                 .build();
