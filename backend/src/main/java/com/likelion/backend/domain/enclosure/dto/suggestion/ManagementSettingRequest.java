@@ -16,8 +16,12 @@ public class ManagementSettingRequest {
 
     @NotNull(message = "분무 방식은 필수입니다.")
     private ManagementSetting.SprayingMethod sprayingMethod;
-    @NotNull(message = "분무 빈도는 필수입니다.")
+    // 미입력(null)은 '정해진 주기 없음'(IRREGULAR)으로 처리 (온보딩에서 해당 선택지를 null로 보냄)
     private ManagementSetting.SprayingFrequency sprayingFrequency;
+
+    public ManagementSetting.SprayingFrequency getSprayingFrequency() {
+        return sprayingFrequency != null ? sprayingFrequency : ManagementSetting.SprayingFrequency.IRREGULAR;
+    }
     private List<ManagementSetting.SprayingTime> sprayingTimes;
 
     private Boolean lightingEnabled;
@@ -41,7 +45,7 @@ public class ManagementSettingRequest {
         return ManagementSetting.builder()
                 .enclosure(enclosure)
                 .sprayingMethod(sprayingMethod)
-                .sprayingFrequency(sprayingFrequency)
+                .sprayingFrequency(getSprayingFrequency())
                 .lightingEnabled(lightingEnabled)
                 .lightingStartTime(lightingStartTime)
                 .lightingEndTime(lightingEndTime)
