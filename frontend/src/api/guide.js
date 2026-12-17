@@ -287,6 +287,70 @@ export async function loadGuideAccountContext(
   }
 }
 
+export async function prepareGuide(draft, signal) {
+  const list = await getGuideLizards(signal)
+  const pending = list.filter(x => x.gender === 'UNKNOWN')
+  let id = getSelectedLizard(pending)?.lizardId
+
+  if (!id && !draft) return null
+
+  // 기존 예비 도마뱀이 없을 때만 새로 등록
+  if (!id) {
+    const { speciesId, birthDate, sizeCm, weightG } = draft
+
+    const body = {
+      speciesId,
+      gender: 'UNKNOWN',
+      birthDate,
+      birthDateUnknown: !birthDate,
+      sizeCm,
+      weightG,
+      sizeWeightUnknown: sizeCm == null && weightG == null,
+    }
+
+    const result = await guideRequest('/lizards', {
+      method: 'POST',
+      body,
+    })
+
+    id = result?.lizardId
+
+    if (!id) {
+      throw new Error('등록한 도마뱀 정보를 확인해주세요.')
+    }
+  }
+
+  // 개체와 사육장 정보 복원
+  const { lizard } = await loadGuideAccountContext(signal, id)
+  const { speciesId } = lizard
+
+  const guide = await getSpeciesGuide(speciesId)
+
+  signal?.throwIfAborted()
+
+  if (!guide?.preGuideId) {
+    throw new Error('가이드 정보를 확인해주세요.')
+  }
+
+  saveGuideContext({
+    preGuideId: guide.preGuideId,
+    guideMode: 'api',
+    ...(draft && String(speciesId) === String(draft.speciesId)
+      ? { lizardDraft: draft }
+      : {}),
+  })
+
+  // 서버에 저장된 진행 단계 조회
+  const progress = await getGuideProgress(signal)
+  const step = Number(progress.currentStep)
+
+  if (!Number.isInteger(step) || step < 1 || step > 5) {
+    throw new Error('진행 단계를 확인해주세요.')
+  }
+
+  return progress.completedStep >= 5 ? 5 : step
+}
+
 function guidePath(suffix = '') {
   const { preGuideId } = getGuideContext()
 

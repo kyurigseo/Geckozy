@@ -1,5 +1,6 @@
-import { getGuideContext, getGuideProgress } from '../../api/guide'
-import { useEffect, useState } from 'react'
+import { prepareGuide } from '../../api/guide'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import LizardInfo from './LizardInfo' 
 
@@ -35,16 +36,10 @@ const Guide = () => {
   const [isModalOpen, setIsModalOpen] = useState(false) 
   const { isSoundOn, toggleSound, playSfx } = useSound()
 
-  useEffect(() => {
-    if (!getGuideContext().preGuideId) return
-    const controller = new AbortController()
-    Promise.resolve().then(() => getGuideProgress(controller.signal)).then(progress => {
-      setStep(Math.min(5, Math.max(1, progress.currentStep)))
-    }).catch(error => {
-      if (!controller.signal.aborted) window.alert(error.message)
-    })
-    return () => controller.abort()
-  }, [])
+  const navigate = useNavigate()
+  const loading = useRef(null)
+
+  useEffect(() => () => loading.current?.abort(), [])
 
   const prevStep = () => {
     if (step > 1) {
@@ -60,9 +55,36 @@ const Guide = () => {
     }
   }
 
-  const handleStart = () => {
+  const handleStart = async () => {
+    if (loading.current) return
+
     playSfx('button')
-    setIsModalOpen(true)
+
+    const controller = new AbortController()
+    loading.current = controller
+
+    try {
+      const current = await prepareGuide(
+        null,
+        controller.signal,
+      )
+
+      if (controller.signal.aborted) return
+
+      if (!current) {
+        setIsModalOpen(true)
+      } else {
+        navigate('/guide/step' + current, {
+          state: { entryStep: current },
+        })
+      }
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        window.alert(error.message)
+      }
+    } finally {
+      loading.current = null
+    }
   }
 
   return (
@@ -159,7 +181,6 @@ const Guide = () => {
       
       {isModalOpen && (
         <LizardInfo
-            step={step}
             onClose={() => setIsModalOpen(false)}
         />
       )}

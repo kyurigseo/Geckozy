@@ -171,7 +171,7 @@ const GeckoCustomScreen = ({ title, onBack, gecko, onChange, progress, badge, no
           </section>
 
           <section className="gecko-custom-field gecko-custom-field-gender">
-            <LeafTitle>성별</LeafTitle>
+            <LeafTitle>성별{gecko.gender === 'unknown' ? ' · 미정' : ''}</LeafTitle>
             <div className="gecko-custom-genders" role="radiogroup" aria-label="성별">
               {GENDERS.map((gender) => (
                 <button

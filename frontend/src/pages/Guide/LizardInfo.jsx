@@ -1,4 +1,4 @@
-import { getSpecies, getSpeciesGuide, getGuideProgress, getGuideStep, loadGuideAccountContext, saveGuideContext } from '../../api/guide'
+import { getSpecies, prepareGuide } from '../../api/guide'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
@@ -21,7 +21,7 @@ const GUIDE_SPECIES_NAMES = [
   '비어디드 드래곤',
 ]
 
-const LizardInfo = ({ step, onClose }) => {
+const LizardInfo = ({ onClose }) => {
   const navigate = useNavigate()
   const { playSfx } = useSound()
   const [birthUnknown, setBirthUnknown] = useState(false)
@@ -50,33 +50,6 @@ const LizardInfo = ({ step, onClose }) => {
       })
       .catch(() => {})
 
-    loadGuideAccountContext(controller.signal)
-      .then(({ lizard }) => {
-        if (controller.signal.aborted || !lizard) return
-
-        setSpeciesId(String(lizard.speciesId))
-        setBirthUnknown(Boolean(lizard.birthDateUnknown))
-        setBirthDateValue(
-          lizard.birthDateUnknown ? '' : lizard.birthDate ?? '',
-        )
-        setSizeUnknown(Boolean(lizard.sizeWeightUnknown))
-        setSizeCm(
-          lizard.sizeWeightUnknown
-            ? ''
-            : String(lizard.sizeCm ?? ''),
-        )
-        setWeightG(
-          lizard.sizeWeightUnknown
-            ? ''
-            : String(lizard.weightG ?? ''),
-        )
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) {
-          window.alert(error.message)
-        }
-      })
-
     return () => controller.abort()
   }, [])
 
@@ -100,10 +73,6 @@ const LizardInfo = ({ step, onClose }) => {
       return
     }
 
-    const isCrested =
-      selectedSpecies.name.replace(/\s/g, '') ===
-      '크레스티드게코'
-
     const lizardDraft = {
       speciesId: selectedSpecies.speciesId ?? null,
       speciesName: selectedSpecies.name,
@@ -126,45 +95,10 @@ const LizardInfo = ({ step, onClose }) => {
     submitting.current = true
 
     try {
-      if (!selectedSpecies.speciesId) {
-        throw new Error('종 정보를 서버에서 불러오지 못했습니다.')
-      }
-
-      const guide = await getSpeciesGuide(
-        selectedSpecies.speciesId,
-      )
-
-      if (!guide?.preGuideId) {
-        throw new Error('가이드 정보를 불러오지 못했습니다.')
-      }
-
-      saveGuideContext({
-        speciesId: selectedSpecies.speciesId,
-        preGuideId: guide.preGuideId,
-        guideMode: 'api',
-      })
-
-      await getGuideProgress()
-      await getGuideStep(step)
-
-      saveGuideContext({ lizardDraft })
+      const step = await prepareGuide(lizardDraft)
 
       navigate('/loading', { state: { step } })
     } catch (error) {
-      if (isCrested) {
-        // 크레스티드 게코는 기존 하드코딩 화면으로 이동합니다.
-        // 이전에 선택한 다른 종의 가이드 ID는 사용하지 않습니다.
-        saveGuideContext({
-          speciesId: selectedSpecies.speciesId ?? null,
-          preGuideId: null,
-          guideMode: 'static',
-          lizardDraft,
-        })
-
-        navigate('/loading', { state: { step } })
-        return
-      }
-
       window.alert(error.message)
     } finally {
       submitting.current = false
