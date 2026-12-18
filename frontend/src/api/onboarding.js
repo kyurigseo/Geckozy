@@ -11,8 +11,10 @@ const findEnclosure = async (lizardId) => {
   }
 }
 
-// 로그인. 토큰을 저장하고, 도마뱀과 사육장까지 등록돼 있으면 온보딩을 마친 사용자로 본다
-// (저장이 중간에 실패해 도마뱀만 있는 경우는 온보딩으로 보내서 이어서 저장하게 한다)
+// 로그인. 토큰을 저장하고, 입양한 도마뱀(gender가 UNKNOWN이 아닌 개체)과 그 사육장까지 등록돼 있으면
+// 온보딩을 마친 사용자로 본다
+// (가이드에서 만든 예비 도마뱀은 gender UNKNOWN이라 입양 전으로 보고 온보딩으로 보낸다.
+//  저장이 중간에 실패해 도마뱀만 있는 경우도 온보딩으로 보내서 이어서 저장하게 한다)
 // TODO: 서버에 온보딩 완료 여부가 생기면 그 값으로 교체. 관리 방식 저장 여부는 조회 API가 없어 확인 못 함
 // ('아직 준비 중이에요'로 둘러보기한 사용자는 지금은 매번 온보딩으로 감)
 export const login = async ({ email, password }) => {
@@ -20,7 +22,8 @@ export const login = async ({ email, password }) => {
     const { accessToken } = await request('/auth/login', { method: 'POST', body: { email, password } })
     setAccessToken(accessToken)
     const lizards = await request('/lizards')
-    const isOnboardingCompleted = lizards.length > 0 && (await findEnclosure(lizards[0].lizardId)) !== null
+    const adopted = lizards.find((lizard) => lizard.gender !== 'UNKNOWN')
+    const isOnboardingCompleted = Boolean(adopted) && (await findEnclosure(adopted.lizardId)) !== null
     return { success: true, user: { email, isOnboardingCompleted } }
   } catch (error) {
     return {
