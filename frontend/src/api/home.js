@@ -66,6 +66,12 @@ const toHumidityCard = (s) => {
   return { value: String(Math.round(Number(s.currentHumidity))), unit: '%', label: ok ? '안정' : '확인 필요', tone: ok ? 'ok' : 'warn' }
 }
 
+const toCoach = (c) => {
+  if (!c) return null
+  const text = [c.currentSituation, c.recommendedAction].filter(Boolean).join(' ')
+  return text ? { title: c.checkItem ?? '', text } : null
+}
+
 // 홈 화면에 필요한 걸 한 번에. 사육장이 없으면 enclosure: null
 export const fetchHome = async () => {
   const lizard = await getMainLizard()
@@ -79,18 +85,13 @@ export const fetchHome = async () => {
   if (!enclosure) return { ...base, enclosure: null, tank: null, alerts: [], temperature: null, humidity: null, summary: null, coach: null }
 
   const id = enclosure.enclosureId
-  const [temp, humid, alertData, summary, tempSuggest, humidSuggest] = await Promise.all([
+  const [temp, humid, alertData, summary, coachData] = await Promise.all([
     soft(request(`/enclosures/${id}/temperatures/status`)),
     soft(request(`/enclosures/${id}/humidities/status`)),
     soft(request(`/enclosures/${id}/alerts`)),
     soft(request(`/enclosures/${id}/environment/summary`)),
-    soft(request(`/enclosures/${id}/temperatures/suggestions`)),
-    soft(request(`/enclosures/${id}/humidities/suggestions`)),
+    soft(request(`/enclosures/${id}/environment/coach`)),
   ])
-
-  // 환경 코치: 온도 알림이 우선이면 온도 제안, 아니면 습도 제안
-  const primary = alertData?.primaryAlert?.detailType
-  const suggestion = primary === 'TEMPERATURE' ? tempSuggest : humidSuggest ?? tempSuggest
 
   return {
     ...base,
@@ -106,6 +107,6 @@ export const fetchHome = async () => {
     temperature: toTemperatureCard(temp),
     humidity: toHumidityCard(humid),
     summary: summary?.summary ?? null, // 데이터 부족이면 null
-    coach: suggestion ? { title: suggestion.actionTitle, text: suggestion.actionGuide } : null,
+    coach: toCoach(coachData),
   }
 }

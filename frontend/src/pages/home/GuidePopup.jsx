@@ -64,8 +64,8 @@ async function getVentilationScrapStatus(signal) {
   return scraps.some(({ guidebookId }) => guidebookId === VENTILATION_GUIDEBOOK_ID);
 }
 
-function PageBody({ page, scrapped, onScrap }) {
-  const heading = (
+function Heading({ children }) {
+  return (
     <h3 className="guide-popup__sub">
       <img src={sproutIcon} alt="" />
       <span>{children}</span>
