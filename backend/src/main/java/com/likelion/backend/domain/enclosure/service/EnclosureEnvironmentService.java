@@ -465,22 +465,23 @@ public class EnclosureEnvironmentService {
             BigDecimal max = std.getHumidityMax();
 
             if (min != null && max != null) {
+                // 시간대별 권장 구간은 종별 권장 습도 범위(min ~ max)를 벗어나지 않도록 맞춘다
                 recommendedCycle.add(HumidityHistoryResponse.RecommendedCycleDto.builder()
                         .time("MORNING")
-                        .min(min.add(BigDecimal.valueOf(10)))
+                        .min(clamp(min.add(BigDecimal.valueOf(10)), min, max))
                         .max(max)
                         .build());
 
                 recommendedCycle.add(HumidityHistoryResponse.RecommendedCycleDto.builder()
                         .time("DAY")
-                        .min(min.subtract(BigDecimal.valueOf(10)))
-                        .max(max.subtract(BigDecimal.valueOf(15)))
+                        .min(clamp(min.subtract(BigDecimal.valueOf(10)), min, max))
+                        .max(clamp(max.subtract(BigDecimal.valueOf(15)), min, max))
                         .build());
 
                 recommendedCycle.add(HumidityHistoryResponse.RecommendedCycleDto.builder()
                         .time("NIGHT")
                         .min(min)
-                        .max(max.subtract(BigDecimal.valueOf(5)))
+                        .max(clamp(max.subtract(BigDecimal.valueOf(5)), min, max))
                         .build());
             }
         }
@@ -681,6 +682,10 @@ public class EnclosureEnvironmentService {
         } else {
             return (now.isAfter(start) || now.isBefore(end)) ? "DAYTIME" : "NIGHTTIME";
         }
+    }
+
+    private static BigDecimal clamp(BigDecimal value, BigDecimal min, BigDecimal max) {
+        return value.max(min).min(max);
     }
 
     private LocalDate parseDate(String dateStr) {
