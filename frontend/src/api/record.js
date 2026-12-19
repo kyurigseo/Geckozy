@@ -92,7 +92,7 @@ const uploadPhoto = async (lizardId, recordId, file) => {
 
   let response
   try {
-    response = await fetch(new URL(`/lizards/${lizardId}/care-records/${recordId}/photos`, BASE_URL), { method: 'POST', headers, body })
+    response = await fetch(`${BASE_URL}/lizards/${lizardId}/care-records/${recordId}/photos`, { method: 'POST', headers, body })
   } catch {
     throw new ApiError(0, 'NETWORK_ERROR')
   }
@@ -152,7 +152,7 @@ const getCalendar = (lizardId, year, month) => request(`/lizards/${lizardId}/car
 const getRecordsByDate = (lizardId, date) => request(`/lizards/${lizardId}/care-records`, { params: { date } })
 const getRecordDetail = (lizardId, recordId) => request(`/lizards/${lizardId}/care-records/${recordId}`)
 
-const photoUrl = (imageUrl) => (/^https?:/.test(imageUrl) ? imageUrl : new URL(imageUrl, BASE_URL).href)
+const photoUrl = (imageUrl) => (/^https?:/.test(imageUrl) ? imageUrl : `${BASE_URL}/${imageUrl.replace(/^\/+/, '')}`)
 
 const loadMonthDetails = async (lizardId, year, month) => {
   const calendar = await getCalendar(lizardId, year, month)
