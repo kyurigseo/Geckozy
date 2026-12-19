@@ -14,14 +14,31 @@ import { fetchTemperature } from "../../api/climate";
 
 const EMPTY = { current: null, measuredAt: null, hourly: [] };
 
-const OK_MIN = 22;
-const OK_MAX = 29;
 const BAR_MIN = 16;
 const BAR_MAX = 35;
 const NIGHT = [[0, 6], [19.67, 24]];
-const NIGHT_OK = [18, 22];
 
-const GUIDES = {
+// 서버에 종별 기준이 없을 때 쓰는 기본값 (기존 화면 값)
+const FALLBACK = { day: [22, 29], night: [18, 22] };
+
+const num = (v) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
+const pair = (lo, hi, fallback) => {
+  const a = num(lo);
+  const b = num(hi);
+  return a != null && b != null && a < b ? [a, b] : fallback;
+};
+const fmt = (v) => `${Number(v)}`; // 22.00 → "22"
+
+// 종별 적정 온도: 서버 기준(/temperatures/history의 reference, /temperatures/status의 standard)을 쓰고, 없으면 기본값
+const getRanges = (data) => {
+  const day = pair(data.reference?.dayMin, data.reference?.dayMax, FALLBACK.day);
+  const night = pair(data.reference?.nightMin, data.reference?.nightMax, FALLBACK.night);
+  // 지금 시간대(주간/야간)의 범위. 서버가 조명 시간 기준으로 판단한 값
+  const now = pair(data.standard?.min, data.standard?.max, day);
+  return { day, night, now };
+};
+
+const makeGuides = ({ day }) => ({
   ok: {
     title: "현재 온도 흐름이 안정적이에요.",
     body: "지금은 별도로 조절할 필요가 없어요. 현재 환경을 유지하면서 갑작스러운 온도 변화가 생기는지만 계속 확인해주세요.",
@@ -32,7 +49,7 @@ const GUIDES = {
   },
   low: {
     title: "온도가 낮은 편이에요.",
-    body: "낮 22°C 이하로 계속 유지되고 있어요. 실내 온도와 히팅 장비의 작동 상태를 확인해주세요.",
+    body: `낮 ${fmt(day[0])}°C 이하로 계속 유지되고 있어요. 실내 온도와 히팅 장비의 작동 상태를 확인해주세요.`,
     tips: [
       "히팅 장비의 설정값과 작동 상태를 점검해주세요.",
       "외풍이 직접 닿는 곳은 피해주세요.",
@@ -40,21 +57,24 @@ const GUIDES = {
   },
   high: {
     title: "온도가 높은 편이에요.",
-    body: "29°C 이상의 높은 온도가 장시간 지속되지 않도록 해주세요.",
+    body: `${fmt(day[1])}°C 이상의 높은 온도가 장시간 지속되지 않도록 해주세요.`,
     tips: [
       "직사광선이 닿는 곳은 피해주세요.",
       "히팅 장비의 설정값과 작동 상태를 점검해주세요.",
     ],
   },
-};
+});
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const toPercent = (t) => clamp(((t - BAR_MIN) / (BAR_MAX - BAR_MIN)) * 100, 0, 100);
 
-const getStatus = (t) => {
-  if (t < OK_MIN) return { key: "low", label: "너무 낮아요" };
-  if (t > OK_MAX) return { key: "high", label: "너무 높아요" };
-  return { key: "ok", label: "안정" };
+const STATUS_LABELS = { ok: "안정", low: "너무 낮아요", high: "너무 높아요" };
+const SERVER_STATUS = { OPTIMAL: "ok", LOW: "low", HIGH: "high" };
+
+// 서버 판정(홈 온도 카드와 같은 기준)을 우선 사용하고, 없으면 지금 시간대 범위로 계산
+const getStatus = (t, [min, max], serverStatus) => {
+  const key = SERVER_STATUS[serverStatus] ?? (t < min ? "low" : t > max ? "high" : "ok");
+  return { key, label: STATUS_LABELS[key] };
 };
 
 const formatTime = (iso) => {
@@ -63,9 +83,9 @@ const formatTime = (iso) => {
   return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 };
 
-function RangeBar({ value }) {
-  const lo = toPercent(OK_MIN);
-  const hi = toPercent(OK_MAX);
+function RangeBar({ value, range: [okMin, okMax] }) {
+  const lo = toPercent(okMin);
+  const hi = toPercent(okMax);
   const pos = toPercent(value);
 
   const ticks = [0, 25, 50, 75, 100];
@@ -102,17 +122,17 @@ function RangeBar({ value }) {
       <div className="range-bar__labels" style={{ position: "relative", height: 18 }}>
         <span style={{ position: "absolute", left: 0 }}>너무 낮아요</span>
         <span className="range-bar__mark" style={{ position: "absolute", left: `${lo}%`, transform: "translateX(-50%)" }}>
-          {OK_MIN}°C
+          {fmt(okMin)}°C
         </span>
         <span className="range-bar__mark" style={{ position: "absolute", left: `${hi}%`, transform: "translateX(-50%)" }}>
-          {OK_MAX}°C
+          {fmt(okMax)}°C
         </span>
         <span style={{ position: "absolute", right: 0 }}>너무 높아요</span>
       </div>
     </div>
   );
 }
-function TempChart({ hourly }) {
+function TempChart({ hourly, day: [OK_MIN, OK_MAX], night: NIGHT_OK }) {
   const L = 56;
   const R = 355;
   const TOP = 502;
@@ -264,8 +284,12 @@ export default function Temperature() {
     );
   }
 
-  const status = getStatus(data.current);
-  const guide = GUIDES[status.key];
+  const ranges = getRanges(data);
+  const status = getStatus(data.current, ranges.now, data.status);
+  const guide = makeGuides(ranges)[status.key];
+  const [dayMin, dayMax] = ranges.day;
+  const [nightMin, nightMax] = ranges.night;
+  const speciesPrefix = data.speciesName ? `${data.speciesName} ` : "";
 
   return (
     <div className="temperature-page">
@@ -305,11 +329,11 @@ export default function Temperature() {
               </h2>
               <button type="button" className="info-btn" onClick={() => setShowInfoModal(true)}>
                 <p>!</p>
-                크레스티드 게코 기준 보기
+                {speciesPrefix}기준 보기
               </button>
             </div>
 
-            <RangeBar value={data.current} />
+            <RangeBar value={data.current} range={ranges.now} />
           </section>
 
           <section className="card card--chart">
@@ -320,7 +344,7 @@ export default function Temperature() {
             </div>
 
             <div className="chart">
-              <TempChart hourly={data.hourly} />
+              <TempChart hourly={data.hourly} day={ranges.day} night={ranges.night} />
             </div>
 
             <div className="chart-legend">
@@ -337,7 +361,7 @@ export default function Temperature() {
                 <span>
                   적정 구간
                   <br />
-                  <small>({OK_MIN}°C ~ {OK_MAX}°C)</small>
+                  <small>({fmt(dayMin)}°C ~ {fmt(dayMax)}°C)</small>
                 </span>
               </div>
               <div className="chart-legend__item">
@@ -380,7 +404,7 @@ export default function Temperature() {
 
             <div className="modal-content__title">
               <img src={tempIcon} alt="" />
-              <h2>크레스티드 게코 온도 기준</h2>
+              <h2>{speciesPrefix}온도 기준</h2>
             </div>
 
             <p className="modal-content__sub">건강한 생활을 위해 아래의 온도 범위를 참고해 주세요.</p>
@@ -391,7 +415,7 @@ export default function Temperature() {
                   <h3>주간 온도 (낮)</h3>
                   <p>이 범위에서 가장 활발하고 안정적으로 생활할 수 있어요.</p>
                 </div>
-                <div className="modal-info-item__value">22 ~ 29°C</div>
+                <div className="modal-info-item__value">{fmt(dayMin)} ~ {fmt(dayMax)}°C</div>
               </div>
 
               <div className="modal-info-item">
@@ -399,15 +423,15 @@ export default function Temperature() {
                   <h3>야간 온도 (밤)</h3>
                   <p>야간의 약간의 온도 하강은 자연스러운 변화로, 건강에 도움이 돼요.</p>
                 </div>
-                <div className="modal-info-item__value">18 ~ 22°C</div>
+                <div className="modal-info-item__value">{fmt(nightMin)} ~ {fmt(nightMax)}°C</div>
               </div>
             </div>
 
             <div className="modal-warning">
               <h4>주의 사항</h4>
               <ul>
-                <li>29°C 이상의 높은 온도가 장시간 지속되지 않도록 해주세요.</li>
-                <li>낮 22°C 이하로 계속 유지되는 경우, 실내 온도를 확인해주세요.</li>
+                <li>{fmt(dayMax)}°C 이상의 높은 온도가 장시간 지속되지 않도록 해주세요.</li>
+                <li>낮 {fmt(dayMin)}°C 이하로 계속 유지되는 경우, 실내 온도를 확인해주세요.</li>
                 <li>계절, 실내 환경과 구조에 따라 적정 범위는 변동될 수 있어요.</li>
                 <li>직사광선이 닿는 곳이나 외풍이 직접 닿는 곳은 피해주세요.</li>
               </ul>
