@@ -129,6 +129,7 @@ public class MockSensorService {
         }
     }
 
+    private static final double SPIKE_RISE = 12.0;
     private static final LocalTime DEFAULT_DAY_START = LocalTime.of(8, 0);
     private static final LocalTime DEFAULT_DAY_END = LocalTime.of(20, 0);
 
@@ -162,8 +163,8 @@ public class MockSensorService {
     /**
      * 종별 기준 안에서 움직이는 하루 패턴
      * - 온도: 조명 시간에는 주간 범위 가운데~위쪽에서 완만하게 오르내리고, 그 외에는 야간 범위 가운데
-     * - 습도: 평소 범위의 40% 지점, 08:00·20:00 분무 직후 범위의 95% 지점까지 올랐다가 서서히 하강
-     * 모든 값이 기준 범위 안에 들어오도록 마진을 둔다.
+     * - 습도: 평소 범위의 40% 지점, 08:00·20:00 분무 직후 크게(최소 12%p) 올랐다가 서서히 하강
+     * 온도와 평소 습도는 기준 범위 안, 분무 직후 습도만 좁은 기준에서 잠깐 넘을 수 있다.
      */
     private SensorMeasurement generate(Sensor sensor, LocalDateTime t, Profile p) {
         if (p == null) {
@@ -184,11 +185,14 @@ public class MockSensorService {
             temp = (p.nightMin() + p.nightMax()) / 2 + r.nextDouble(-0.3, 0.3);
         }
 
+        // 분무 직후 상승폭은 최소 SPIKE_RISE(12%p): 요약 분석이 10분 내 10%p 이상 상승을 분무로 인식하기 때문.
+        // 기준 폭이 좁은 종(레오파드·비어디드 30~40%)은 분무 직후 30분 정도 기준을 잠깐 넘었다가 내려온다.
         double span = p.humMax() - p.humMin();
+        double base = p.humMin() + span * 0.4;
+        double rise = Math.max(span * 0.55, SPIKE_RISE);
         double minutesSinceMist = Math.min((h - 8 + 24) % 24, (h - 20 + 24) % 24) * 60;
-        double humidity = p.humMin() + span * (0.4 + 0.55 * Math.exp(-minutesSinceMist / 45))
-                + r.nextDouble(-0.3, 0.3);
-        humidity = Math.max(p.humMin() + 0.5, Math.min(p.humMax() - 0.5, humidity));
+        double humidity = base + rise * Math.exp(-minutesSinceMist / 45) + r.nextDouble(-0.3, 0.3);
+        humidity = Math.max(p.humMin() + 0.5, Math.min(95, humidity));
 
         return SensorMeasurement.builder()
                 .sensor(sensor)
