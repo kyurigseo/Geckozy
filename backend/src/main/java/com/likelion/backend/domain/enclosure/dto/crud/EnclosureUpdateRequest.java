@@ -1,6 +1,5 @@
 package com.likelion.backend.domain.enclosure.dto.crud;
 
-import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -11,21 +10,18 @@ import java.util.List;
 @NoArgsConstructor
 public class EnclosureUpdateRequest {
 
-    @NotNull(message = "사육장 가로 크기는 필수입니다.")
+    // 크기·재질·환기는 선택 항목 (빈 값이면 미입력으로 저장)
+
     private BigDecimal width;
 
-    @NotNull(message = "사육장 높이 크기는 필수입니다.")
     private BigDecimal height;
 
-    @NotNull(message = "사육장 세로 크기는 필수입니다.")
     private BigDecimal depth;
 
-    @NotNull(message = "사육장 재질은 필수입니다.")
     private String material;
 
     private String materialOther;
 
-    @NotNull(message = "환기 구조는 필수입니다.")
     private String ventilation;
 
     private String wallDesign;

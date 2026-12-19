@@ -29,21 +29,21 @@ public class Enclosure {
     @JoinColumn(name = "lizard_id", nullable = false, unique = true)
     private Lizard lizard;
 
-    @Column(nullable = false, precision = 6, scale = 2)
+    @Column(precision = 6, scale = 2) // 선택 항목 (온보딩에서 비워둘 수 있음)
     private BigDecimal width;
 
-    @Column(nullable = false, precision = 6, scale = 2)
+    @Column(precision = 6, scale = 2) // 선택 항목 (온보딩에서 비워둘 수 있음)
     private BigDecimal height;
 
-    @Column(nullable = false, precision = 6, scale = 2)
+    @Column(precision = 6, scale = 2) // 선택 항목 (온보딩에서 비워둘 수 있음)
     private BigDecimal depth;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(length = 20) // 선택 항목
     private Material material;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(length = 20) // 선택 항목
     private Ventilation ventilation;
 
     @Column(name = "material_other", length = 100)
@@ -105,8 +105,8 @@ public class Enclosure {
         this.width = width;
         this.height = height;
         this.depth = depth;
-        this.material = Material.valueOf(material);
-        this.ventilation = Ventilation.valueOf(ventilation);
+        this.material = parseMaterial(material);
+        this.ventilation = parseVentilation(ventilation);
         this.materialOther = materialOther;
         this.wallDesign = wallDesign;
         this.vineDesign = vineDesign;
@@ -115,4 +115,12 @@ public class Enclosure {
         this.concernDetail = concernDetail;
     }
 
+    // 빈 값(null, "")은 미입력으로 처리. 잘못된 값은 IllegalArgumentException → 400
+    public static Material parseMaterial(String value) {
+        return value == null || value.isBlank() ? null : Material.valueOf(value.trim());
+    }
+
+    public static Ventilation parseVentilation(String value) {
+        return value == null || value.isBlank() ? null : Ventilation.valueOf(value.trim());
+    }
 }

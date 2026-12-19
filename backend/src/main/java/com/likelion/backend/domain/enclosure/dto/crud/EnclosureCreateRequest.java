@@ -16,16 +16,12 @@ public class EnclosureCreateRequest {
 
     @NotNull(message = "도마뱀 ID는 필수입니다.")
     private Long lizardId;
-    @NotNull(message = "사육장 가로 크기는 필수입니다.")
     private BigDecimal width;
-    @NotNull(message = "사육장 높이 크기는 필수입니다.")
     private BigDecimal height;
-    @NotNull(message = "사육장 세로 크기는 필수입니다.")
     private BigDecimal depth;
-    @NotNull(message = "사육장 재질은 필수입니다.")
-    private Enclosure.Material material;
-    @NotNull(message = "환기 구조는 필수입니다.")
-    private Enclosure.Ventilation ventilation;
+    // 크기·재질·환기는 선택 항목. 재질/환기는 미선택 시 프론트가 ""를 보내므로 문자열로 받아 변환
+    private String material;
+    private String ventilation;
     private String materialOther;
 
     // 커스텀 디자인 요소
@@ -47,8 +43,8 @@ public class EnclosureCreateRequest {
                 .width(width)
                 .height(height)
                 .depth(depth)
-                .material(material)
-                .ventilation(ventilation)
+                .material(Enclosure.parseMaterial(material))
+                .ventilation(Enclosure.parseVentilation(ventilation))
                 .materialOther(materialOther)
                 .wallDesign(wallDesign)
                 .vineDesign(vineDesign)
