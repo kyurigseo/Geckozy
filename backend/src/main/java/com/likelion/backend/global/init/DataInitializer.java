@@ -23,7 +23,7 @@ import java.util.List;
  * 빈 DB 기준 ID
  *  - species : 1 비어디드 드래곤 / 2 크레스티드 게코 / 3 레오파드 게코
  *  - concerns: 1 온도 관리 ~ 8 사육 환경 (CONCERNS 순서)
- *  - pre_adoption_guides: 1 크레스티드 게코 (단계별 콘텐츠는 PreAdoptionGuideSeedData)
+ *  - pre_adoption_guides: 크레스티드 게코, 레오파드 게코, 비어디드 드래곤 (단계별 콘텐츠는 PreAdoptionGuideSeedData)
  */
 @Slf4j
 @Component

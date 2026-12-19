@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * 사전 입양 가이드와 단계별 콘텐츠(섹션, 세부 안내, 체크 항목)를 넣는다.
+ * 사전 입양 가이드(종별)와 단계별 콘텐츠(섹션, 세부 안내, 체크 항목)를 넣는다.
  * 가이드가 없을 때만 가이드를, 단계가 하나도 없을 때만 단계 콘텐츠를 INSERT 한다.
  * DataInitializer 트랜잭션 안에서 호출된다.
  */
@@ -30,22 +30,26 @@ class PreAdoptionGuideSeeder {
     private final PreAdoptionGuideCheckItemRepository checkItemRepository;
 
     void seed() {
-        speciesRepository.findByName(PreAdoptionGuideSeedData.SPECIES_NAME).ifPresent(species -> {
+        PreAdoptionGuideSeedData.GUIDES.forEach(this::seedGuide);
+    }
+
+    private void seedGuide(PreAdoptionGuideSeedData.Guide seed) {
+        speciesRepository.findByName(seed.speciesName()).ifPresent(species -> {
             PreAdoptionGuide guide = guideRepository.findBySpecies_SpeciesId(species.getSpeciesId())
                     .orElseGet(() -> {
                         log.info("[DataInitializer] 사전 입양 가이드 추가: {}", species.getName());
                         return guideRepository.save(
                                 PreAdoptionGuide.builder()
                                         .species(species)
-                                        .title(PreAdoptionGuideSeedData.GUIDE_TITLE)
-                                        .description(PreAdoptionGuideSeedData.GUIDE_DESCRIPTION)
+                                        .title(seed.title())
+                                        .description(seed.description())
                                         .build()
                         );
                     });
 
             if (!stepRepository.existsByPreAdoptionGuide_PreGuideId(guide.getPreGuideId())) {
                 log.info("[DataInitializer] 사전 입양 가이드 단계 콘텐츠 추가: {}", species.getName());
-                PreAdoptionGuideSeedData.STEPS.forEach(step -> seedStep(guide, step));
+                seed.steps().forEach(step -> seedStep(guide, step));
             }
         });
     }
