@@ -1,0 +1,21 @@
+// 단계 제목 이미지(4단계 제목 1, 1·3단계 인트로)와 같은 글꼴·색
+.guide-species-title {
+  font-family: 'AndongKaturi', sans-serif;
+  font-weight: normal;
+  font-size: 16px;
+  line-height: 25px;
+  letter-spacing: -0.3px;
+  white-space: nowrap;
+  text-align: center;
+
+  color: #492515;
+  -webkit-text-stroke: 3px #FFF1DA;
+  paint-order: stroke fill;
+
+  &__name {
+    margin-right: 3px;
+    font-size: 17px;
+    color: #C8F593;
+    -webkit-text-stroke: 3px #5B3524;
+  }
+}

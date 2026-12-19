@@ -10,6 +10,7 @@ import enclosureButton from '../../assets/guide/사육장 버튼.svg'
 import enclosureButtonPressed from '../../assets/guide/사육장 버튼 눌림.svg'
 
 import EnclosureInfo from './EnclosureInfo'
+import GuideSpeciesTitle from './GuideSpeciesTitle'
 
 import './Step1.scss'
 import { useSound } from '../../sound/SoundProvider'
@@ -56,10 +57,10 @@ const Step1 = () => {
             alt="1단계 사육장 준비"
           />
 
-          <img
+          <GuideSpeciesTitle
             className="step1-intro"
-            src={step1intro}
-            alt=""
+            image={step1intro}
+            text="에게는 이런 사육장이 좋아요!"
           />
 
           <div className="step1-card card1">
