@@ -15,6 +15,27 @@ import nextButton from '../../assets/guide/다음단계로 이동하기.svg'
 
 import { useSound } from '../../sound/SoundProvider'
 
+// 종별 성체 기본 권장 크기 (가로 × 세로 × 높이, cm). 서버 입양 전 가이드 1단계 문구와 같은 기준
+// 크레스티드 게코는 기존 판정(각각 초과)을 그대로 유지
+const SIZE_STANDARDS = {
+  '크레스티드 게코': {
+    size: [45, 45, 60],
+    exceed: true,
+    tip: ['사육장 안에 이동 구조물을 배치할 수 있는', '높이도 충분한지 함께 확인해주세요.'],
+  },
+  '레오파드 게코': {
+    size: [90, 45, 45],
+    exceed: false,
+    tip: ['따뜻한 구역과 서늘한 구역을 나눌 수 있는', '바닥 공간이 충분한지 함께 확인해주세요.'],
+  },
+  '비어디드 드래곤': {
+    size: [120, 60, 60],
+    exceed: false,
+    tip: ['일광욕 자리와 서늘한 구역을 함께 둘 수 있는', '공간이 충분한지 함께 확인해주세요.'],
+  },
+}
+const DEFAULT_SPECIES = '크레스티드 게코'
+
 const EnclosureCheck = () => {
   const navigate = useNavigate()
   const { playSfx } = useSound()
@@ -48,18 +69,22 @@ const EnclosureCheck = () => {
       Number.isFinite(value) && value > 0,
   )
 
-  // 요청 기준:
-  // 가로 45 이하, 세로 45 이하, 높이 60 이하 중
-  // 하나라도 해당하면 부적합입니다.
-  const suitable =
-    valid &&
-    dimensions[0] > 45 &&
-    dimensions[1] > 45 &&
-    dimensions[2] > 60
-
   const speciesName =
     context.lizardDraft?.speciesName ||
-    '크레스티드 게코'
+    DEFAULT_SPECIES
+
+  const standard =
+    SIZE_STANDARDS[speciesName] ||
+    SIZE_STANDARDS[DEFAULT_SPECIES]
+
+  // 가로·세로·높이가 모두 종별 기준을 넘어야(크레스티드는 초과, 나머지는 이상) 적합
+  const suitable =
+    valid &&
+    dimensions.every((value, i) =>
+      standard.exceed
+        ? value > standard.size[i]
+        : value >= standard.size[i],
+    )
 
   const handleNext = () => {
     playSfx('button')
@@ -136,13 +161,13 @@ const EnclosureCheck = () => {
       <p className="enclosure-check-match-p">
         {suitable ? (
           <>
-            사육장 안에 이동 구조물을 배치할 수 있는<br />
-            높이도 충분한지 함께 확인해주세요.
+            {standard.tip[0]}<br />
+            {standard.tip[1]}
           </>
         ) : (
           <>
-            가로 45cm·세로 45cm·높이 60cm를<br />
-            각각 초과하는 크기로 준비해주세요.
+            가로 {standard.size[0]}cm·세로 {standard.size[1]}cm·높이 {standard.size[2]}cm{standard.exceed ? '를' : ' 이상으로'}<br />
+            {standard.exceed ? '각각 초과하는 크기로 준비해주세요.' : '준비해주세요.'}
           </>
         )}
       </p>
