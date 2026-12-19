@@ -25,7 +25,7 @@ public class ManagementSetting {
     private Enclosure enclosure;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "spraying_method", nullable = false)
+    @Column(name = "spraying_method") // 선택 항목
     private SprayingMethod sprayingMethod;
 
     @Enumerated(EnumType.STRING)
@@ -42,7 +42,7 @@ public class ManagementSetting {
     private Boolean lightingEnabled = true;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "heating_usage_mode", nullable = false)
+    @Column(name = "heating_usage_mode") // 선택 항목
     private HeatingUsageMode heatingUsageMode;
 
     @Column(name = "heating_start_time")
