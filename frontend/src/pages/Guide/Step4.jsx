@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import useGuideStep from './useGuideStep'
+import GuideSpeciesTitle from './GuideSpeciesTitle'
 
 import {
   getEnvironmentCheck,
@@ -46,6 +47,18 @@ const Step4 = () => {
 
   const formatTime = (value) =>
     value ? new Date(value).toLocaleString('ko-KR') : '—'
+
+  // 좁은 자리(현재 온습도 카드 아래)용: 오늘이면 "02:00", 다른 날이면 "12/19 02:00"
+  const formatShortTime = (value) => {
+    if (!value) return '—'
+    const date = new Date(value)
+    if (Number.isNaN(date.getTime())) return '—'
+    const pad = (n) => String(n).padStart(2, '0')
+    const time = `${pad(date.getHours())}:${pad(date.getMinutes())}`
+    return date.toDateString() === new Date().toDateString()
+      ? time
+      : `${date.getMonth() + 1}/${date.getDate()} ${time}`
+  }
 
   const handleBack = () => {
     if (entryStep === 4) {
@@ -163,10 +176,10 @@ const Step4 = () => {
             alt="4단계 환경 사전 점검"
           />
 
-          <img
+          <GuideSpeciesTitle
             className="step4-title1"
-            src={title1}
-            alt=""
+            image={title1}
+            text="에게 알맞은 환경인지 확인해볼까요?"
           />
 
           <div className="step4-check-card">
@@ -263,7 +276,7 @@ const Step4 = () => {
 
           <span className="last-measured">
             마지막 측정{' '}
-            {formatTime(
+            {formatShortTime(
               environment?.latestMeasuredAt ||
               sensor?.lastMeasuredAt,
             )}
