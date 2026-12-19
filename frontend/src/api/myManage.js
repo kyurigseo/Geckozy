@@ -93,15 +93,10 @@ export async function myRequest(
 export function mediaUrl(value) {
   if (!value) return ''
 
-  try {
-    const url = new URL(value, `${MY_API_BASE}/`)
+  if (/^https?:\/\//i.test(value) || value.startsWith('//')) return value
+  if (/^[a-z][a-z0-9+.-]*:/i.test(value)) return ''
 
-    return ['http:', 'https:'].includes(url.protocol)
-      ? url.href
-      : ''
-  } catch {
-    return ''
-  }
+  return `${MY_API_BASE}/${value.replace(/^\/+/, '')}`
 }
 
 export function formatMyDate(value) {

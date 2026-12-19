@@ -51,10 +51,8 @@ export const errorMessage = (error, messages, fallback) => {
 
 // path: '/auth/login' 같은 경로, params: 쿼리스트링, body: JSON으로 보낼 값
 export const request = async (path, { method = 'GET', params, body } = {}) => {
-  const url = new URL(path, BASE_URL)
-  if (params) {
-    Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value))
-  }
+  const query = params ? new URLSearchParams(params).toString() : ''
+  const url = `${BASE_URL}${path}${query ? `?${query}` : ''}`
 
   const headers = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
