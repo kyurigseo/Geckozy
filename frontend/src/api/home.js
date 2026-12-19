@@ -1,11 +1,22 @@
 // 홈 화면용 API. 팀 client.js(request, ApiError)를 그대로 쓰고, my.js 는 건드리지 않아요.
 import { ApiError, request } from './client'
+import { getSelectedLizard } from './guide'
 
-// 대표 도마뱀 = 처음 등록한 도마뱀 (my.js 와 같은 규칙)
+// 생성 순(ID 순) 정렬 — 마이 페이지의 "N번 사육장" 번호와 같은 기준
+const byId = (a, b) => {
+  const left = BigInt(a.lizardId)
+  const right = BigInt(b.lizardId)
+  return left < right ? -1 : left > right ? 1 : 0
+}
+
+// 대표 도마뱀 = 마이에서 선택한 도마뱀 (my.js 와 같은 규칙).
+// 선택한 적이 없거나 삭제됐으면 첫 번째 도마뱀을 써요.
 export const getMainLizard = async () => {
   const lizards = await request('/lizards')
   if (!lizards || lizards.length === 0) throw new ApiError(404, 'LIZARD_NOT_FOUND')
-  return lizards[0] // { lizardId, name, species }
+  const sorted = [...lizards].sort(byId)
+  const lizard = getSelectedLizard(sorted) ?? sorted[0]
+  return { ...lizard, tankNumber: sorted.indexOf(lizard) + 1 } // { lizardId, name, species, tankNumber }
 }
 
 // 사육장이 아직 없으면 null
@@ -81,7 +92,7 @@ export const fetchHome = async () => {
     soft(request('/users/me')),
   ])
   const characterColor = detail?.characterColor ?? lizard.characterColor ?? null
-  const base = { petName: lizard.name, speciesName: lizard.species, lizardId: lizard.lizardId, characterColor, username: me?.username ?? null }
+  const base = { petName: lizard.name, speciesName: lizard.species, lizardId: lizard.lizardId, tankNumber: lizard.tankNumber, characterColor, username: me?.username ?? null }
   if (!enclosure) return { ...base, enclosure: null, tank: null, alerts: [], temperature: null, humidity: null, summary: null, coach: null }
 
   const id = enclosure.enclosureId

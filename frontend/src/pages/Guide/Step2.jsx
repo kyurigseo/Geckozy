@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import useGuideStep from './useGuideStep'
+import GuideSpeciesTitle from './GuideSpeciesTitle'
 
 import background from '../../assets/guide/가이드 배경.svg'
 import stepTitle from '../../assets/guide/2단계 준비.svg'
@@ -86,10 +87,10 @@ const Step2 = () => {
             alt="2단계 내부 환경 세팅"
           />
 
-          <img
+          <GuideSpeciesTitle
             className="step2-intro"
-            src={step2intro}
-            alt=""
+            image={step2intro}
+            text="에게는 이런 사육장이 좋아요!"
           />
 
           <div className="step2-card card1">

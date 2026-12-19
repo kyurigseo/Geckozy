@@ -324,6 +324,11 @@
     letter-spacing: -0.02em;
 
     color: #A89EA1;
+
+    // 날짜가 붙어 길어져도 줄바꿈 없이 오른쪽 끝에 맞춰요
+    display: flex;
+    justify-content: flex-end;
+    white-space: nowrap;
   }
 
   .step4-summary {

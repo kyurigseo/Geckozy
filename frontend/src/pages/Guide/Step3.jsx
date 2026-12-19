@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import useGuideStep from './useGuideStep'
+import GuideSpeciesTitle from './GuideSpeciesTitle'
 
 import {
   getSensorStatus,
@@ -125,10 +126,10 @@ const Step3 = () => {
             alt="3단계 센서 설치"
           />
 
-          <img
+          <GuideSpeciesTitle
             className="step3-intro"
-            src={step3intro}
-            alt=""
+            image={step3intro}
+            text="의 사육장에 센서를 설치해봐요!"
           />
 
           <div className="step3-card card1">

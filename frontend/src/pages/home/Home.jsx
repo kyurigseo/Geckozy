@@ -70,7 +70,7 @@ export default function Home() {
 
   const petName = home?.petName ?? "";
   const leoImg = GECKO_IMAGES[String(home?.characterColor ?? "").toLowerCase()] ?? geckoYellow;
-  const tankName = "1번 사육장";
+  const tankName = `${home?.tankNumber ?? 1}번 사육장`;
   const tank = home?.tank ?? null;
   const alerts = home?.alerts ?? [];
   const today = new Date();

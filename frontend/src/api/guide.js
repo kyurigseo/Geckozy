@@ -27,12 +27,32 @@ function storageKey() {
   return `geckozy.guide.${hash}`
 }
 
+// 선택한 도마뱀은 새 탭에서도 이어지도록 localStorage에도 따로 저장해요.
+// (나머지 가이드 진행 정보는 지금처럼 탭별 sessionStorage)
+function selectedKey() {
+  return `${storageKey()}.lizardId`
+}
+
+function readSelectedLizardId() {
+  try {
+    return localStorage.getItem(selectedKey())
+  } catch {
+    return null
+  }
+}
+
 export function getGuideContext() {
   try {
+    const context = JSON.parse(
+      sessionStorage.getItem(storageKey()) || '{}',
+    )
+    const savedId = readSelectedLizardId()
+
     return {
-      ...JSON.parse(
-        sessionStorage.getItem(storageKey()) || '{}',
-      ),
+      ...(context.lizardId == null && savedId
+        ? { lizardId: savedId }
+        : {}),
+      ...context,
       ...session,
     }
   } catch {
@@ -52,6 +72,16 @@ export function saveGuideContext(value) {
     storageKey(),
     JSON.stringify(context),
   )
+
+  try {
+    if (context.lizardId == null) {
+      localStorage.removeItem(selectedKey())
+    } else {
+      localStorage.setItem(selectedKey(), String(context.lizardId))
+    }
+  } catch {
+    // 저장소를 못 쓰는 환경이면 탭별 선택만 유지
+  }
 
   return context
 }
