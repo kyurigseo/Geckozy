@@ -16,9 +16,19 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 const EMPTY = { current: null, measuredAt: null, measured: [], ideal: [], sprayZones: [] };
 
-const HIGH = 70;
-const LOW = 40;
 const HIGH_STREAK = 4;
+
+// 서버에 종별 기준이 없을 때 쓰는 기본값 (기존 화면 값)
+const FALLBACK = { low: 40, high: 70 };
+
+const num = (v) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
+
+// 종별 적정 습도: 서버 기준(/humidities/status의 standardHumidity)을 쓰고, 없으면 기본값
+const getThresholds = (standard) => {
+  const low = num(standard?.min);
+  const high = num(standard?.max);
+  return low != null && high != null && low < high ? { low, high } : FALLBACK;
+};
 const NIGHT = [[0, 6], [19.67, 24]];
 const SPRAY_ZONES = [[6, 8.8], [16.85, 19.67]];
 
@@ -51,11 +61,12 @@ const GUIDES = {
 
 const FLOW_STEPS = ["분무", "습도 상승", "서서히 건조", "다음 분무"];
 
-const getStatus = (current, measured) => {
+// 분무 직후 잠깐 높아지는 건 정상이라, 높은 습도가 최근 여러 번 연속될 때만 경고
+const getStatus = (current, measured, { low, high }) => {
   const recent = measured.slice(-HIGH_STREAK);
-  const stuckHigh = recent.length === HIGH_STREAK && recent.every((p) => p.v >= HIGH);
+  const stuckHigh = recent.length === HIGH_STREAK && recent.every((p) => p.v >= high);
   if (stuckHigh) return { key: "high", label: "확인 필요" };
-  if (current < LOW) return { key: "low", label: "너무 건조해요" };
+  if (current < low) return { key: "low", label: "너무 건조해요" };
   return { key: "ok", label: "안정" };
 };
 
@@ -205,7 +216,7 @@ export default function Humidity() {
     );
   }
 
-  const status = getStatus(data.current, data.measured);
+  const status = getStatus(data.current, data.measured, getThresholds(data.standard));
   const guide = GUIDES[status.key];
 
   return (
